@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cupidev — найди своего разработчика</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💘</text></svg>">
+<style>
+:root{--bg:#0b0d14;--card:#141826;--line:#232942;--tx:#e8ebf5;--mu:#8a92b2;--a:#7c5cff;--b:#00d4ff;--r:16px}
+@media(prefers-color-scheme:light){:root{--bg:#f3f4fa;--card:#fff;--line:#e2e5f1;--tx:#171a2b;--mu:#667}}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;background-image:radial-gradient(600px 300px at 80% -50px,#7c5cff33,transparent),radial-gradient(500px 300px at 0 0,#00d4ff22,transparent)}
+.logo{font-weight:800;font-size:22px;background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent;cursor:pointer}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:12px 20px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+nav{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+main{max-width:720px;margin:24px auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+button,.btn{font:inherit;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--tx);padding:7px 14px;border-radius:999px;transition:.15s}
+button:hover{border-color:var(--a)}
+.pri{background:linear-gradient(90deg,var(--a),var(--b));border:0;color:#fff;font-weight:600}
+.on{color:var(--a);border-color:var(--a)}
+input,textarea{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;outline:none}
+input:focus,textarea:focus{border-color:var(--a)}
+textarea{resize:vertical;min-height:80px}
+.row{display:flex;align-items:center;gap:10px}
+.av{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--a),var(--b))}
+.big{width:72px;height:72px;font-size:28px}
+.u{font-weight:600;cursor:pointer}.u:hover{color:var(--a)}
+.mu{color:var(--mu);font-size:13px}
+.body{margin:10px 0;white-space:pre-wrap;word-break:break-word}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tag{display:inline-block;font-size:12px;padding:2px 10px;margin:2px 4px 2px 0;border-radius:999px;background:#7c5cff22;color:var(--a)}
+.cm{padding:8px 0;border-top:1px solid var(--line)}
+a{color:var(--b)}
+.auth{max-width:380px;margin:12vh auto}
+.err{color:#ff6b81;margin-bottom:10px}
+.sp{margin-left:auto}
+.sc{touch-action:pan-y;user-select:none;padding:22px;text-align:center;transition:transform .2s}
+.sc .big{width:110px;height:110px;font-size:44px;margin:0 auto 10px}
+.acts{display:flex;justify-content:center;gap:28px;margin:16px 0}
+.acts button{width:64px;height:64px;font-size:26px;padding:0;border-radius:50%}
+.bd{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;background:linear-gradient(90deg,var(--a),var(--b));color:#fff;margin:2px}
+.msgs{height:50vh;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:10px 0}
+.bub{max-width:75%;padding:8px 12px;border-radius:16px;background:var(--bg);border:1px solid var(--line);align-self:flex-start;word-break:break-word}
+.bub.me{align-self:flex-end;background:linear-gradient(90deg,var(--a),var(--b));color:#fff;border:0}
+.ov{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:9;padding:16px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--a);color:#fff;padding:10px 18px;border-radius:999px;z-index:10}
+select{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<header><span class="logo" onclick="go('swipe')">💘 Cupidev</span><nav id="nav"></nav></header>
+<main id="app"></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+/* ====== ВСТАВЬТЕ СВОИ ДАННЫЕ ИЗ SUPABASE (Project Settings -> API) ====== */
+const SUPABASE_URL = 'https://tegyljuqjlwfskfwvzzo.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_H_YGUEXjNts6BnIO4umSiA_F3fsn5bm';
+/* ====================================================================== */
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let me = null, view = 'swipe', arg = null, tab = 'all', mode = 'in';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const url = u => /^https?:\/\//i.test(u) ? esc(u) : '#';
+const av = (n, c = '') => `<span class="av ${c}">${esc((n || '?')[0]).toUpperCase()}</span>`;
+const ago = d => { const m = (Date.now() - new Date(d)) / 6e4; return m < 1 ? 'сейчас' : m < 60 ? ~~m + ' мин' : m < 1440 ? ~~(m / 60) + ' ч' : ~~(m / 1440) + ' д'; };
+const tags = s => (s || '').split(',').map(x => x.trim()).filter(Boolean).map(x => `<span class="tag">${esc(x)}</span>`).join('');
+
+function go(v, a = null) { view = v; arg = a; render(); }
+
+sb.auth.getSession().then(({ data }) => { me = data.session?.user || null; render(); });
+sb.auth.onAuthStateChange((_, s) => { const n = s?.user || null; if ((n?.id) !== (me?.id)) { me = n; render(); } });
+
+async function render() {
+  $('#nav').innerHTML = me ? `
+    <button onclick="go('swipe')">🔥 Свайпы</button>
+    <button onclick="go('matches')">💬 Матчи</button>
+    <button onclick="go('feed')">Лента</button>
+    <button onclick="go('devs')">Разработчики</button>
+    <button onclick="go('profile','${me.id}')">Профиль</button>
+    <button onclick="sb.auth.signOut()">Выйти</button>` : '';
+  if (!me) return authView(); if (!ch) listen();
+  $('#app').innerHTML = '<p class="mu">Загрузка…</p>';
+  try { await ({ feed, devs, profile, swipe, matches, chat }[view])(); }
+  catch (e) { $('#app').innerHTML = `<div class="card err">Ошибка: ${esc(e.message)}</div>`; }
+}
+
+function authView(err = '') {
+  const reg = mode === 'up';
+  $('#app').innerHTML = `<div class="card auth"><h2 style="margin-bottom:6px">${reg ? 'Создать аккаунт' : 'Вход'}</h2>
+  <p class="mu" style="margin-bottom:14px">Соцсеть для тех, кто пишет код</p>
+  ${err ? `<div class="err">${esc(err)}</div>` : ''}
+  ${reg ? '<input id="un" placeholder="Никнейм (латиницей)">' : ''}
+  <input id="em" type="email" placeholder="Email"><input id="pw" type="password" placeholder="Пароль (мин. 6 символов)">
+  <button class="pri" style="width:100%" onclick="doAuth()">${reg ? 'Зарегистрироваться' : 'Войти'}</button>
+  <p class="mu" style="margin-top:12px;text-align:center;cursor:pointer" onclick="mode='${reg ? 'in' : 'up'}';authView()">${reg ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Регистрация'}</p></div>`;
+}
+async function doAuth() {
+  const email = $('#em').value.trim(), password = $('#pw').value;
+  let r;
+  if (mode === 'up') {
+    const username = $('#un').value.trim();
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) return authView('Ник: 3–20 символов, латиница, цифры, _');
+    r = await sb.auth.signUp({ email, password, options: { data: { username } } });
+    if (!r.error && !r.data.session) return authView('Проверьте почту для подтверждения (или отключите Confirm email в Supabase).');
+  } else r = await sb.auth.signInWithPassword({ email, password });
+  if (r.error) authView(r.error.message.includes('duplicate') ? 'Ник уже занят' : r.error.message);
+}
+
+/* ---------- ЛЕНТА ---------- */
+async function feed() {
+  let q = sb.from('posts').select('id,body,created_at,user_id,profiles(username),likes(user_id),comments(count)').order('created_at', { ascending: false }).limit(50);
+  let empty = 'Пока нет постов. Напишите первый!';
+  if (tab === 'sub') {
+    const { data: f } = await sb.from('follows').select('following_id').eq('follower_id', me.id);
+    const ids = (f || []).map(x => x.following_id);
+    q = q.in('user_id', ids.length ? ids : [me.id]);
+    empty = 'Подпишитесь на разработчиков, и их посты появятся здесь.';
+  }
+  const { data, error } = await q; if (error) throw error;
+  $('#app').innerHTML = `<div class="card"><textarea id="np" maxlength="1000" placeholder="Чем делитесь сегодня? Идея, баг, находка…"></textarea>
+    <div class="row"><span class="sp"></span><button class="pri" onclick="addPost()">Опубликовать</button></div></div>
+    <div class="tabs"><button class="${tab === 'all' ? 'on' : ''}" onclick="tab='all';render()">Все</button>
+    <button class="${tab === 'sub' ? 'on' : ''}" onclick="tab='sub';render()">Подписки</button></div>
+    ${data.length ? data.map(postCard).join('') : `<p class="mu">${empty}</p>`}`;
+}
+function postCard(p) {
+  const n = p.profiles?.username, liked = p.likes.some(l => l.user_id === me.id), cc = p.comments[0]?.count || 0;
+  return `<div class="card" id="p${p.id}"><div class="row">${av(n)}<div><div class="u" onclick="go('profile','${p.user_id}')">@${esc(n)}</div><div class="mu">${ago(p.created_at)}</div></div>
+    ${p.user_id === me.id ? `<button class="sp" onclick="delPost(${p.id})">🗑</button>` : ''}</div>
+    <div class="body">${esc(p.body)}</div>
+    <div class="row"><button class="${liked ? 'on' : ''}" onclick="like(${p.id},${liked})">${liked ? '♥' : '♡'} ${p.likes.length}</button>
+    <button onclick="comments(${p.id})">💬 ${cc}</button></div><div id="c${p.id}"></div></div>`;
+}
+async function addPost() {
+  const body = $('#np').value.trim(); if (!body) return;
+  const { error } = await sb.from('posts').insert({ body, user_id: me.id }); if (error) return alert(error.message);
+  render();
+}
+async function delPost(id) { if (confirm('Удалить пост?')) { await sb.from('posts').delete().eq('id', id); render(); } }
+async function like(id, liked) {
+  await (liked ? sb.from('likes').delete().match({ post_id: id, user_id: me.id }) : sb.from('likes').insert({ post_id: id, user_id: me.id }));
+  render();
+}
+async function comments(id) {
+  const box = $('#c' + id); if (box.innerHTML) { box.innerHTML = ''; return; }
+  const { data } = await sb.from('comments').select('body,created_at,user_id,profiles(username)').eq('post_id', id).order('created_at');
+  box.innerHTML = (data || []).map(c => `<div class="cm"><span class="u" onclick="go('profile','${c.user_id}')">@${esc(c.profiles?.username)}</span> <span class="mu">${ago(c.created_at)}</span><div>${esc(c.body)}</div></div>`).join('') +
+    `<div class="row" style="margin-top:10px"><input id="ci${id}" placeholder="Ваш комментарий" style="margin:0"><button class="pri" onclick="addComment(${id})">→</button></div>`;
+}
+async function addComment(id) {
+  const body = $('#ci' + id).value.trim(); if (!body) return;
+  await sb.from('comments').insert({ post_id: id, user_id: me.id, body });
+  render().then(() => comments(id));
+}
+
+/* ---------- РАЗРАБОТЧИКИ ---------- */
+async function devs() {
+  const q = (arg || '').replace(/[,()%]/g, '');
+  let r = sb.from('profiles').select('id,username,bio,skills').order('created_at', { ascending: false }).limit(30);
+  if (q) r = r.or(`username.ilike.%${q}%,skills.ilike.%${q}%`);
+  const { data } = await r;
+  $('#app').innerHTML = `<div class="row"><input id="sq" value="${esc(q)}" placeholder="Поиск по нику или навыку: python, react…" onkeydown="if(event.key=='Enter')go('devs',this.value)"><button class="pri" style="margin-bottom:10px" onclick="go('devs',$('#sq').value)">Найти</button></div>
+  ${(data || []).map(d => `<div class="card row" style="cursor:pointer" onclick="go('profile','${d.id}')">${av(d.username)}<div><div class="u">@${esc(d.username)}</div><div class="mu">${esc(d.bio)}</div>${tags(d.skills)}</div></div>`).join('') || '<p class="mu">Никого не найдено</p>'}`;
+}
+
+/* ---------- СВАЙПЫ / МАТЧИ / ЧАТ ---------- */
+const LF = ['Кофаундер', 'Напарник для проекта', 'Ментор', 'Хочу быть ментором', 'Работа / команда', 'Просто знакомство'];
+const LV = ['Junior', 'Middle', 'Senior', 'Lead'];
+let ch = null, deck = [], mine = null, sf = { lf: '', sk: '' };
+const sk = s => new Set((s || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean));
+function compat(p) { const a = sk(mine?.skills), b = sk(p.skills), sh = [...a].filter(x => b.has(x)), u = new Set([...a, ...b]).size; return { pct: u ? Math.round(sh.length / u * 100) : 0, sh }; }
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 3500); }
+const bub = m => `<div class="bub ${m.sender_id === me.id ? 'me' : ''}" data-id="${m.id}">${esc(m.body)}</div>`;
+
+function listen() {
+  ch = sb.channel('msgs').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, ({ new: m }) => {
+    if (m.sender_id === me.id) return;
+    if (view === 'chat' && arg === m.sender_id) { addBub(m); } else toast('💬 Новое сообщение');
+  }).subscribe();
+}
+function addBub(m) {
+  const b = $('#msgs'); if (!b || b.querySelector(`[data-id="${m.id}"]`)) return;
+  b.insertAdjacentHTML('beforeend', bub(m)); b.scrollTop = b.scrollHeight;
+}
+
+async function swipe() {
+  const [sw, mp] = await Promise.all([sb.from('swipes').select('target_id').eq('swiper_id', me.id), sb.from('profiles').select('*').eq('id', me.id).single()]);
+  mine = mp.data;
+  const seen = new Set((sw.data || []).map(x => x.target_id)); seen.add(me.id);
+  let q = sb.from('profiles').select('*').limit(80);
+  if (sf.lf) q = q.eq('looking_for', sf.lf);
+  if (sf.sk) q = q.ilike('skills', '%' + sf.sk.replace(/[,()%]/g, '') + '%');
+  const { data } = await q;
+  deck = (data || []).filter(p => !seen.has(p.id)).sort((a, b) => compat(b).pct - compat(a).pct + Math.random() - .5);
+  drawDeck();
+}
+function drawDeck() {
+  const p = deck[0], c = p && compat(p);
+  $('#app').innerHTML = `<div class="row"><select id="fl" onchange="sf.lf=this.value;swipe()" style="margin:0 0 10px"><option value="">Любая цель</option>${LF.map(x => `<option ${x == sf.lf ? 'selected' : ''}>${x}</option>`).join('')}</select>
+    <input placeholder="Навык: python…" value="${esc(sf.sk)}" onkeydown="if(event.key=='Enter'){sf.sk=this.value;swipe()}"></div>
+    ${mine && !mine.skills && !mine.bio ? `<div class="card">Заполните профиль — так вас лайкают чаще. <button class="pri" onclick="go('profile')">Профиль</button></div>` : ''}
+    ${p ? `<div class="card sc" id="sc">${av(p.username, 'big')}<h2>@${esc(p.username)}</h2>
+      <div><span class="bd">${esc(p.looking_for)}</span><span class="bd">${esc(p.level)}</span>${p.city ? `<span class="bd">📍 ${esc(p.city)}</span>` : ''}</div>
+      <p class="body">${esc(p.bio) || '<span class="mu">Нет описания</span>'}</p>${tags(p.skills)}
+      <p class="mu" style="margin-top:10px">🔗 Совпадение по стеку: <b>${c.pct}%</b>${c.sh.length ? ' · ' + esc(c.sh.join(', ')) : ''}</p></div>
+      <div class="acts"><button onclick="act(false)">✕</button><button class="pri" onclick="act(true)">♥</button></div>
+      <p class="mu" style="text-align:center">Тяните карточку или используйте ← →</p>`
+    : '<div class="card" style="text-align:center">Анкеты закончились 🎉<br><span class="mu">Смените фильтр или загляните позже</span></div>'}`;
+  if (p) bindDrag();
+}
+function bindDrag() {
+  const c = $('#sc'); let x0 = null;
+  c.onpointerdown = e => { x0 = e.clientX; c.style.transition = 'none'; c.setPointerCapture(e.pointerId); };
+  c.onpointermove = e => { if (x0 === null) return; const dx = e.clientX - x0; c.dataset.dx = dx; c.style.transform = `translateX(${dx}px) rotate(${dx / 20}deg)`; };
+  c.onpointerup = () => { const dx = +c.dataset.dx || 0; x0 = null; c.dataset.dx = 0; c.style.transition = '.2s'; if (Math.abs(dx) > 110) act(dx > 0); else c.style.transform = ''; };
+}
+document.addEventListener('keydown', e => {
+  if (view !== 'swipe' || !deck.length || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if (e.key === 'ArrowRight') act(true); if (e.key === 'ArrowLeft') act(false);
+});
+let busy = false;
+async function act(liked) {
+  if (busy || !deck.length) return; busy = true;
+  const p = deck.shift(), c = $('#sc');
+  if (c) { c.style.transition = '.25s'; c.style.transform = `translateX(${liked ? 500 : -500}px) rotate(${liked ? 25 : -25}deg)`; c.style.opacity = 0; }
+  const { error } = await sb.from('swipes').insert({ swiper_id: me.id, target_id: p.id, liked });
+  if (!error && liked) {
+    const { data } = await sb.from('swipes').select('liked').match({ swiper_id: p.id, target_id: me.id, liked: true });
+    if (data?.length) matchPop(p);
+  }
+  setTimeout(() => { busy = false; drawDeck(); }, 220);
+}
+function matchPop(p) {
+  const o = document.createElement('div'); o.className = 'ov';
+  o.innerHTML = `<div class="card" style="text-align:center"><h1 class="logo">It's a match! 💘</h1><p style="margin:10px 0">Вы с @${esc(p.username)} понравились друг другу</p><button class="pri" id="mg">Написать</button> <button onclick="this.closest('.ov').remove()">Продолжить</button></div>`;
+  document.body.append(o); o.querySelector('#mg').onclick = () => { o.remove(); go('chat', p.id); };
+}
+async function matches() {
+  const [a, b] = await Promise.all([sb.from('swipes').select('target_id').match({ swiper_id: me.id, liked: true }), sb.from('swipes').select('swiper_id').match({ target_id: me.id, liked: true })]);
+  const m = new Set((a.data || []).map(x => x.target_id)), ids = (b.data || []).map(x => x.swiper_id).filter(i => m.has(i));
+  const { data } = ids.length ? await sb.from('profiles').select('id,username,bio,looking_for').in('id', ids) : { data: [] };
+  $('#app').innerHTML = `<h2 style="margin-bottom:12px">Ваши матчи</h2><p class="mu" style="margin-bottom:12px">Сейчас вас лайкнули: ${b.data?.length || 0}</p>` +
+    ((data || []).map(d => `<div class="card row">${av(d.username)}<div><div class="u" onclick="go('profile','${d.id}')">@${esc(d.username)}</div><div class="mu">${esc(d.looking_for)}</div></div><button class="pri sp" onclick="go('chat','${d.id}')">Написать</button></div>`).join('') || '<p class="mu">Пока нет матчей. Свайпайте в разделе «Свайпы» 🔥</p>');
+}
+async function chat() {
+  const id = arg, { data: u } = await sb.from('profiles').select('username').eq('id', id).single();
+  const { data } = await sb.from('messages').select('*').or(`and(sender_id.eq.${me.id},receiver_id.eq.${id}),and(sender_id.eq.${id},receiver_id.eq.${me.id})`).order('created_at');
+  $('#app').innerHTML = `<div class="card"><div class="row">${av(u.username)}<div class="u" onclick="go('profile','${id}')">@${esc(u.username)}</div><button class="sp" onclick="go('matches')">← Матчи</button></div>
+    <div class="msgs" id="msgs">${(data || []).map(bub).join('') || '<span class="mu">Напишите первым 👋</span>'}</div>
+    <div class="row"><input id="mi" placeholder="Сообщение…" style="margin:0" onkeydown="if(event.key=='Enter')send()"><button class="pri" onclick="send()">➤</button></div></div>`;
+  const b = $('#msgs'); b.scrollTop = b.scrollHeight;
+}
+async function send() {
+  const i = $('#mi'), body = i.value.trim(); if (!body) return; i.value = '';
+  const { data, error } = await sb.from('messages').insert({ sender_id: me.id, receiver_id: arg, body }).select().single();
+  if (error) return alert('Не отправлено: ' + error.message);
+  const b = $('#msgs'); if (!b.querySelector('[data-id]')) b.innerHTML = ''; addBub(data);
+}
+
+/* ---------- ПРОФИЛЬ ---------- */
+async function profile() {
+  const id = arg || me.id, own = id === me.id;
+  const [p, pr, fr, fg, ps, my] = await Promise.all([
+    sb.from('profiles').select('*').eq('id', id).single(),
+    sb.from('projects').select('*').eq('user_id', id).order('created_at', { ascending: false }),
+    sb.from('follows').select('*', { count: 'exact', head: true }).eq('following_id', id),
+    sb.from('follows').select('*', { count: 'exact', head: true }).eq('follower_id', id),
+    sb.from('posts').select('id,body,created_at,user_id,profiles(username),likes(user_id),comments(count)').eq('user_id', id).order('created_at', { ascending: false }).limit(20),
+    sb.from('follows').select('*').match({ follower_id: me.id, following_id: id })
+  ]);
+  const u = p.data, f = my.data?.length > 0;
+  $('#app').innerHTML = `<div class="card"><div class="row">${av(u.username, 'big')}<div><h2>@${esc(u.username)}</h2>
+    <div class="mu">${fr.count || 0} подписчиков · ${fg.count || 0} подписок</div></div>
+    ${own ? '' : `<button class="sp ${f ? '' : 'pri'}" onclick="follow('${id}',${f})">${f ? 'Отписаться' : 'Подписаться'}</button>`}</div>
+    <p class="body">${esc(u.bio) || '<span class="mu">Нет описания</span>'}</p><div><span class="bd">${esc(u.looking_for)}</span><span class="bd">${esc(u.level)}</span>${u.city ? `<span class="bd">📍 ${esc(u.city)}</span>` : ''}</div>${tags(u.skills)}
+    ${u.github ? `<div style="margin-top:8px"><a href="https://github.com/${esc(u.github)}" target="_blank" rel="noopener">github.com/${esc(u.github)}</a></div>` : ''}</div>
+    ${own ? `<div class="card"><b>Редактировать профиль</b><textarea id="eb" placeholder="О себе">${esc(u.bio)}</textarea>
+    <input id="es" placeholder="Навыки через запятую: python, react, sql" value="${esc(u.skills)}">
+    <input id="eg" placeholder="GitHub-ник" value="${esc(u.github)}">
+    <input id="ec" placeholder="Город" value="${esc(u.city)}">
+    <select id="el">${LV.map(x => `<option ${x == u.level ? 'selected' : ''}>${x}</option>`).join('')}</select>
+    <select id="ef">${LF.map(x => `<option ${x == u.looking_for ? 'selected' : ''}>${x}</option>`).join('')}</select><button class="pri" onclick="saveProfile()">Сохранить</button></div>
+    <div class="card"><b>Добавить проект</b><input id="pt" placeholder="Название"><input id="pd" placeholder="Описание"><input id="pu" placeholder="Ссылка на GitHub: https://github.com/…">
+    <button class="pri" onclick="addProject()">Добавить</button></div>` : ''}
+    <h3 style="margin:18px 0 10px">Проекты</h3>
+    ${(pr.data || []).map(x => `<div class="card"><b>${esc(x.title)}</b>${own ? `<button class="sp" style="float:right" onclick="delProject(${x.id})">🗑</button>` : ''}<div class="mu">${esc(x.description)}</div>
+    ${x.repo_url ? `<a href="${url(x.repo_url)}" target="_blank" rel="noopener">🔗 Открыть репозиторий</a>` : ''}</div>`).join('') || '<p class="mu">Проектов пока нет</p>'}
+    <h3 style="margin:18px 0 10px">Посты</h3>${(ps.data || []).map(postCard).join('') || '<p class="mu">Постов пока нет</p>'}`;
+}
+async function follow(id, f) {
+  await (f ? sb.from('follows').delete().match({ follower_id: me.id, following_id: id }) : sb.from('follows').insert({ follower_id: me.id, following_id: id }));
+  render();
+}
+async function saveProfile() {
+  await sb.from('profiles').update({ bio: $('#eb').value, skills: $('#es').value, github: $('#eg').value.trim(), city: $('#ec').value, level: $('#el').value, looking_for: $('#ef').value }).eq('id', me.id); render();
+}
+async function addProject() {
+  const title = $('#pt').value.trim(); if (!title) return alert('Укажите название');
+  await sb.from('projects').insert({ user_id: me.id, title, description: $('#pd').value, repo_url: $('#pu').value.trim() }); render();
+}
+async function delProject(id) { if (confirm('Удалить проект?')) { await sb.from('projects').delete().eq('id', id); render(); } }
+</script>
+</body>
+</html>
